@@ -1,0 +1,750 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Quiz Moderator</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body class="moderator-body">
+    <div id="startOverlay" class="start-overlay">
+      <img
+        src="./start-button.webp"
+        alt="Start Game"
+        id="startBtnImg"
+        class="start-btn-img"
+        onerror="this.style.display='none'; document.getElementById('startBtnFallback').style.display='block';"
+      />
+      <button id="startBtnFallback" class="primary-btn fallback-start">
+        START GAME
+      </button>
+    </div>
+
+    <main class="moderator-stage">
+      <div class="logo-container">
+        <img src="./logo1.webp" alt="Logo 1" class="moderator-logo" />
+        <img
+          src="./logo2-2.webp"
+          alt="Logo 2"
+          class="moderator-logo logo-2nd"
+        />
+      </div>
+
+      <section class="stage-card" id="roundMenuScreen">
+        <div class="round-icon-grid" id="roundIconGrid"></div>
+        <div class="stage-footer centered-actions top-gap">
+          <button class="secondary-btn" id="finalResultBtn">
+            Final Result
+          </button>
+          <button class="danger-btn" id="resetGameBtn">Reset Game</button>
+        </div>
+      </section>
+
+      <section class="card stage-card hidden" id="rulesScreen">
+        <div class="stage-header compact-header">
+          <div>
+            <h1 id="rulesRoundTitle">Game Rules</h1>
+          </div>
+          <div class="round-icon-large" id="rulesRoundIcon">🎯</div>
+        </div>
+
+        <div class="rules-box">
+          <h2>Rules</h2>
+          <ul id="rulesList"></ul>
+        </div>
+
+        <div class="stage-footer">
+          <button class="secondary-btn" id="backToRoundsBtn">Back</button>
+          <button class="primary-btn" id="startRoundBtn">Start</button>
+        </div>
+      </section>
+
+      <section class="card stage-card hidden" id="questionScreen">
+        <div class="question-top-row">
+          <div>
+            <div class="round-meta-large" id="modRoundMeta">
+              Round 1 • Question 1
+            </div>
+          </div>
+          <div class="timer-panel">
+            <div class="timer-badge big-timer">
+              <strong id="modTimer">30</strong>
+            </div>
+            <div class="timer-controls below-timer">
+              <button class="secondary-btn" id="startTimerBtn">
+                Start Timer
+              </button>
+              <button class="secondary-btn" id="pauseTimerBtn">Pause</button>
+              <button class="secondary-btn" id="resetTimerBtn">Reset</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="question-card stage-question-card dark-orange-card">
+          <h1 id="modQuestionText">Question will appear here</h1>
+          <div class="options-grid" id="modOptionsGrid">
+            <div class="option-card" data-option="A">Option A</div>
+            <div class="option-card" data-option="B">Option B</div>
+            <div class="option-card" data-option="C">Option C</div>
+            <div class="option-card" data-option="D">Option D</div>
+          </div>
+        </div>
+
+        <div class="stage-footer">
+          <button class="secondary-btn" id="prevQuestionBtn">Previous</button>
+          <button class="primary-btn" id="nextQuestionBtn">Next</button>
+        </div>
+      </section>
+
+      <section class="card stage-card hidden" id="scenarioScreen">
+        <div class="stage-header compact-header">
+          <div>
+            <h1 id="scenarioTitle">Scenario</h1>
+          </div>
+        </div>
+
+        <div class="scenario-box" id="scenarioText"></div>
+
+        <div class="stage-footer">
+          <button class="secondary-btn" id="scenarioBackBtn">Back</button>
+          <button class="primary-btn" id="scenarioStartBtn">
+            Start Scenario Questions
+          </button>
+        </div>
+      </section>
+
+      <section class="card stage-card hidden" id="resultScreen">
+        <div class="stage-header compact-header">
+          <div>
+            <h1 id="resultTitle">Top 10 Teams</h1>
+          </div>
+          <!-- <div class="small" id="answeredCount">Answered: 0</div> -->
+        </div>
+
+        <div class="leaderboard big-board" id="top10Board"></div>
+
+        <div class="stage-footer">
+          <button class="secondary-btn" id="showFinalBtn">All Teams</button>
+          <button class="primary-btn" id="resultBackToRoundsBtn">
+            Main Screen
+          </button>
+        </div>
+      </section>
+
+      <audio id="winnerRevealSound" preload="auto" src="/aplause.mp3"></audio>
+
+      <section class="card stage-card hidden" id="finalScreen">
+        <div class="stage-header compact-header">
+          <div>
+            <h1 id="allTeamsTitle">All Teams</h1>
+          </div>
+        </div>
+
+        <div
+          class="leaderboard leaderboard-all big-board"
+          id="allTeamsBoard"
+        ></div>
+
+        <div class="stage-footer centered-actions">
+          <button class="primary-btn" id="finalBackToRoundsBtn">
+            Main Screen
+          </button>
+        </div>
+      </section>
+
+      <section
+        class="card stage-card hidden winner-stage"
+        id="winnerAnnouncementScreen"
+      >
+        <div class="winner-stage-inner">
+          <div id="winnerIntroText" class="winner-intro-text">
+            Winner Announcement
+          </div>
+
+          <div class="winner-confetti-layer" aria-hidden="true">
+            <div
+              id="winnerConfettiLeft"
+              class="winner-confetti-side winner-confetti-left"
+            ></div>
+            <div
+              id="winnerConfettiRight"
+              class="winner-confetti-side winner-confetti-right"
+            ></div>
+          </div>
+
+          <div id="winnerRevealBlock" class="winner-reveal hidden">
+            <div class="winner-place-media">
+              <img
+                id="winnerPlaceImage"
+                class="winner-place-image"
+                src=""
+                alt="Winner place"
+                onerror="this.style.display='none'; document.getElementById('winnerPlaceFallback').classList.remove('hidden');"
+              />
+              <div
+                id="winnerPlaceFallback"
+                class="winner-place-fallback hidden"
+              ></div>
+            </div>
+            <div id="winnerTeamName" class="winner-team-name">Team Name</div>
+          </div>
+
+          <div id="winnerTop10Block" class="hidden">
+            <h2 class="winner-top10-title">Top 10 Teams</h2>
+            <div class="leaderboard big-board" id="winnerTop10Board"></div>
+          </div>
+
+          <div class="stage-footer centered-actions top-gap">
+            <button class="secondary-btn" id="winnerMainScreenBtn">
+              Main Screen
+            </button>
+            <button class="primary-btn" id="winnerNextBtn">
+              Reveal 3rd Place
+            </button>
+          </div>
+        </div>
+        <div class="moderator-corner-logo">
+          <img src="./PoweredbyiEdge.webp" alt="Logo" />
+        </div>
+      </section>
+      <div class="moderator-corner-logo">
+        <img src="./PoweredbyiEdge.webp" alt="Logo" />
+      </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+      const socket = io();
+
+      const STARTUP_RULES = [
+        "Each question runs for 30 seconds.",
+        "Each correct answer gives 10 points.",
+        "Each section begins with scenario-based questions.",
+        "A mini case study screen appears before the case-study questions.",
+        "For case-study questions only, a correct answer within the first 15 seconds gets 5 bonus points.",
+      ];
+
+      const screens = {
+        "round-menu": document.getElementById("roundMenuScreen"),
+        rules: document.getElementById("rulesScreen"),
+        question: document.getElementById("questionScreen"),
+        scenario: document.getElementById("scenarioScreen"),
+        result: document.getElementById("resultScreen"),
+        final: document.getElementById("finalScreen"),
+        "winner-announcement": document.getElementById(
+          "winnerAnnouncementScreen",
+        ),
+      };
+
+      const roundIconGrid = document.getElementById("roundIconGrid");
+      const rulesRoundTitle = document.getElementById("rulesRoundTitle");
+      const rulesRoundIcon = document.getElementById("rulesRoundIcon");
+      const rulesList = document.getElementById("rulesList");
+      const modRoundMeta = document.getElementById("modRoundMeta");
+      const modQuestionText = document.getElementById("modQuestionText");
+      const modOptionsGrid = document.getElementById("modOptionsGrid");
+      const modTimer = document.getElementById("modTimer");
+      const scenarioTitle = document.getElementById("scenarioTitle");
+      const scenarioText = document.getElementById("scenarioText");
+      const top10Board = document.getElementById("top10Board");
+      const allTeamsBoard = document.getElementById("allTeamsBoard");
+      // const answeredCount = document.getElementById("answeredCount");
+      const resultTitle = document.getElementById("resultTitle");
+      const allTeamsTitle = document.getElementById("allTeamsTitle");
+
+      const ROUND_MENU_ICON_PATHS = [
+        "./round1.webp",
+        "./round2.webp",
+        "./round3.webp",
+        "./round4.webp",
+        "./round5.webp",
+      ];
+
+      const winnerRevealSound = document.getElementById("winnerRevealSound");
+
+      function playWinnerRevealSound() {
+        if (!winnerRevealSound) return;
+        winnerRevealSound.currentTime = 0;
+        winnerRevealSound.play().catch(() => {});
+      }
+
+      function getRoundMenuIconSrc(round, index) {
+        return (
+          round?.menuIcon ||
+          round?.iconImage ||
+          ROUND_MENU_ICON_PATHS[index] ||
+          ""
+        );
+      }
+      const finalResultBtn = document.getElementById("finalResultBtn");
+      const winnerIntroText = document.getElementById("winnerIntroText");
+      const winnerRevealBlock = document.getElementById("winnerRevealBlock");
+      const winnerPlaceImage = document.getElementById("winnerPlaceImage");
+      const winnerPlaceFallback = document.getElementById(
+        "winnerPlaceFallback",
+      );
+      const winnerTeamName = document.getElementById("winnerTeamName");
+      const winnerNextBtn = document.getElementById("winnerNextBtn");
+      const winnerMainScreenBtn = document.getElementById(
+        "winnerMainScreenBtn",
+      );
+      const winnerTop10Block = document.getElementById("winnerTop10Block");
+      const winnerTop10Board = document.getElementById("winnerTop10Board");
+      const winnerConfettiLeft = document.getElementById("winnerConfettiLeft");
+      const winnerConfettiRight = document.getElementById(
+        "winnerConfettiRight",
+      );
+
+      let startupRulesMode = false;
+      let localForcedScreen = null;
+      let latestUpdate = null;
+      let winnerStage = 0;
+      let winnerConfettiPlayedStage = -1;
+
+      function displayTeamName(name) {
+        return String(name || "")
+          .replace(/^Team\s+\d+\s+[—-]\s*/, "")
+          .trim();
+      }
+
+      function escapeHtml(value) {
+        return String(value || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function formatWinnerTeamName(name) {
+        return escapeHtml(displayTeamName(name));
+      }
+
+      function clearWinnerConfetti() {
+        winnerConfettiLeft.innerHTML = "";
+        winnerConfettiRight.innerHTML = "";
+      }
+
+      function makeConfettiPiece(side, index) {
+        const piece = document.createElement("span");
+        piece.className = `winner-confetti-piece ${index % 3 === 0 ? "streamer" : "dot"}`;
+        piece.style.top = `${6 + Math.random() * 62}%`;
+        piece.style.setProperty("--delay", `${Math.random() * 0.18}s`);
+        piece.style.setProperty("--duration", `${1.3 + Math.random() * 0.7}s`);
+        piece.style.setProperty("--driftY", `${-40 + Math.random() * 80}px`);
+        piece.style.setProperty("--rotateStart", `${Math.random() * 120}deg`);
+        piece.style.setProperty(
+          "--rotateEnd",
+          `${320 + Math.random() * 240}deg`,
+        );
+
+        if (side === "left") {
+          piece.style.left = `${Math.random() * 22}%`;
+          piece.style.setProperty(
+            "--travelX",
+            `${180 + Math.random() * 240}px`,
+          );
+        } else {
+          piece.style.right = `${Math.random() * 22}%`;
+          piece.style.setProperty(
+            "--travelX",
+            `${-180 - Math.random() * 240}px`,
+          );
+        }
+
+        return piece;
+      }
+
+      function triggerWinnerConfetti() {
+        clearWinnerConfetti();
+
+        if (typeof confetti !== "function") {
+          const countPerSide = 22;
+          for (let i = 0; i < countPerSide; i += 1) {
+            winnerConfettiLeft.appendChild(makeConfettiPiece("left", i));
+            winnerConfettiRight.appendChild(makeConfettiPiece("right", i));
+          }
+          window.setTimeout(clearWinnerConfetti, 3000);
+          return;
+        }
+
+        const duration = 3200;
+        const end = Date.now() + duration;
+        const colors = ["#ffd700", "#ffcf40", "#f6b300", "#fff4b2", "#ffffff"];
+
+        (function frame() {
+          const timeLeft = end - Date.now();
+          if (timeLeft <= 0) return;
+
+          const particleCount = Math.max(
+            10,
+            Math.round(28 * (timeLeft / duration)),
+          );
+
+          confetti({
+            particleCount,
+            angle: 60,
+            spread: 72,
+            startVelocity: 52,
+            gravity: 0.95,
+            ticks: 260,
+            scalar: 1.15,
+            drift: 0.15,
+            origin: { x: 0, y: 0.62 },
+            colors,
+            shapes: ["square", "circle"],
+            zIndex: 2000,
+          });
+
+          confetti({
+            particleCount,
+            angle: 120,
+            spread: 72,
+            startVelocity: 52,
+            gravity: 0.95,
+            ticks: 260,
+            scalar: 1.15,
+            drift: -0.15,
+            origin: { x: 1, y: 0.62 },
+            colors,
+            shapes: ["square", "circle"],
+            zIndex: 2000,
+          });
+
+          requestAnimationFrame(frame);
+        })();
+      }
+
+      function sendAction(type) {
+        socket.emit("moderator:action", { type });
+      }
+
+      function showScreen(screen) {
+        Object.values(screens).forEach((el) => el.classList.add("hidden"));
+        (screens[screen] || screens["round-menu"]).classList.remove("hidden");
+      }
+
+      function renderRoundIcons(update) {
+        roundIconGrid.innerHTML = (update.rounds || [])
+          .map((round, index) => {
+            const iconSrc = getRoundMenuIconSrc(round, index);
+            return `
+        <button class="round-icon-card round-icon-image-card" data-round-index="${index}" aria-label="${round.title}">
+          <img
+            class="round-icon-image"
+            src="${iconSrc}"
+            alt="${round.title}"
+            onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'; this.parentElement.classList.add('fallback-mode');"
+          />
+          <div class="round-icon-fallback" style="display:none;">
+            <div class="round-icon-mark">${round.icon || index + 1}</div>
+            <div class="round-icon-title">${round.title}</div>
+          </div>
+        </button>
+      `;
+          })
+          .join("");
+
+        roundIconGrid.querySelectorAll(".round-icon-card").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            localForcedScreen = null;
+            startupRulesMode = false;
+            socket.emit("moderator:open-round", {
+              roundIndex: Number(btn.dataset.roundIndex),
+            });
+          });
+        });
+      }
+
+      function renderRules(update) {
+        if (startupRulesMode) {
+          rulesRoundTitle.textContent = "Game Rules";
+          rulesRoundIcon.textContent = "🎯";
+          rulesList.innerHTML = STARTUP_RULES.map(
+            (rule) => `<li>${rule}</li>`,
+          ).join("");
+          document.getElementById("backToRoundsBtn").classList.add("hidden");
+          document.getElementById("startRoundBtn").textContent = "Continue";
+          return;
+        }
+
+        document.getElementById("backToRoundsBtn").classList.remove("hidden");
+        document.getElementById("startRoundBtn").textContent = "Start";
+
+        const round = update.currentRound;
+        if (!round) return;
+        rulesRoundTitle.textContent = round.title;
+        rulesRoundIcon.textContent =
+          round.icon || update.gameState.roundIndex + 1;
+        rulesList.innerHTML = (round.rules || [])
+          .map((rule) => `<li>${rule}</li>`)
+          .join("");
+      }
+
+      function renderQuestion(update) {
+        const { gameState, question } = update;
+        modTimer.textContent = gameState.timer;
+        modRoundMeta.textContent = `Round ${gameState.roundIndex + 1} • Question ${gameState.questionIndex + 1}`;
+        modQuestionText.textContent = question
+          ? question.question
+          : "Question will appear here";
+        modOptionsGrid.innerHTML = question
+          ? question.options
+              .map(
+                (option) => `<div class="option-card-static">${option}</div>`,
+              )
+              .join("")
+          : "";
+      }
+
+      function renderScenario(update) {
+        const scenario = update.currentRound?.scenario;
+        scenarioTitle.textContent = scenario?.title || "Scenario";
+        scenarioText.innerHTML = (scenario?.text || "").replace(/\n/g, "<br>");
+      }
+
+      function renderLeaderboard(container, items) {
+        container.innerHTML = items
+          .map(
+            (item) => `
+        <div class="leader-row ${item.connected ? "connected" : ""}">
+          <span class="leader-rank">#${item.rank}</span>
+          <span class="leader-name">${displayTeamName(item.name)}</span>
+          <span class="leader-score">${item.score}</span>
+        </div>
+      `,
+          )
+          .join("");
+      }
+
+      function getWinnerItem(leaderboard, placeIndex) {
+        return (leaderboard || [])[placeIndex] || null;
+      }
+
+      function renderWinnerAnnouncement(leaderboard) {
+        const winnerAssets = {
+          1: {
+            placeLabel: "3RD",
+            image: "./3rd.webp",
+            item: getWinnerItem(leaderboard, 2),
+            button: "Reveal 2nd Place",
+          },
+          2: {
+            placeLabel: "2ND",
+            image: "./2nd.webp",
+            item: getWinnerItem(leaderboard, 1),
+            button: "Reveal 1st Place",
+          },
+          3: {
+            placeLabel: "1ST",
+            image: "./1st.webp",
+            item: getWinnerItem(leaderboard, 0),
+            button: "Show Top 10",
+          },
+        };
+
+        renderLeaderboard(winnerTop10Board, (leaderboard || []).slice(0, 10));
+
+        winnerIntroText.classList.toggle("hidden", winnerStage !== 0);
+        winnerRevealBlock.classList.toggle(
+          "hidden",
+          winnerStage === 0 || winnerStage === 4,
+        );
+        winnerTop10Block.classList.toggle("hidden", winnerStage !== 4);
+        winnerNextBtn.classList.remove("hidden");
+
+        if (winnerStage === 0) {
+          clearWinnerConfetti();
+          winnerNextBtn.textContent = "Reveal 3rd Place";
+          return;
+        }
+
+        if (winnerStage === 4) {
+          clearWinnerConfetti();
+          winnerNextBtn.classList.add("hidden");
+          return;
+        }
+
+        const config = winnerAssets[winnerStage];
+        const item = config.item;
+        winnerPlaceImage.style.display = "block";
+        winnerPlaceImage.src = config.image;
+        winnerPlaceImage.alt = config.placeLabel;
+        winnerPlaceFallback.textContent = config.placeLabel;
+        winnerPlaceFallback.className = `winner-place-fallback hidden place-${config.placeLabel.toLowerCase()}`;
+        winnerTeamName.innerHTML = item
+          ? formatWinnerTeamName(item.name)
+          : "TBD";
+        winnerNextBtn.textContent = config.button;
+
+        if (winnerConfettiPlayedStage !== winnerStage) {
+          triggerWinnerConfetti();
+          winnerConfettiPlayedStage = winnerStage;
+        }
+      }
+
+      function openWinnerAnnouncement() {
+        winnerStage = 0;
+        winnerConfettiPlayedStage = -1;
+        clearWinnerConfetti();
+        localForcedScreen = "winner-announcement";
+        renderWinnerAnnouncement(
+          (latestUpdate && latestUpdate.leaderboard) || [],
+        );
+        showScreen("winner-announcement");
+      }
+
+      function openStartupRules() {
+        startupRulesMode = true;
+        localForcedScreen = "rules";
+        renderRules(
+          latestUpdate || { currentRound: null, gameState: { roundIndex: 0 } },
+        );
+        showScreen("rules");
+      }
+
+      function closeStartupRulesToMenu() {
+        startupRulesMode = false;
+        localForcedScreen = null;
+        showScreen("round-menu");
+      }
+
+      function render(update) {
+        latestUpdate = update;
+        renderRoundIcons(update);
+        renderRules(update);
+        renderQuestion(update);
+        renderScenario(update);
+        renderLeaderboard(
+          top10Board,
+          (update.roundLeaderboard || []).slice(0, 10),
+        );
+        renderLeaderboard(allTeamsBoard, update.leaderboard || []);
+        // answeredCount.textContent = `Answered: ${update.gameState.answeredTeams.length}`;
+        resultTitle.textContent = `${update.currentRound?.title || "Round"} • Top 10 Teams`;
+        allTeamsTitle.textContent = `All Teams (${(update.leaderboard || []).length})`;
+
+        if (localForcedScreen === "winner-announcement") {
+          renderWinnerAnnouncement(update.leaderboard || []);
+        }
+
+        showScreen(localForcedScreen || update.gameState.currentScreen);
+      }
+
+      socket.on("connect", () => socket.emit("moderator:join"));
+      socket.on("moderator:update", render);
+
+      document.getElementById("resetGameBtn").addEventListener("click", () => {
+        if (confirm("Reset all scores?")) sendAction("reset-game");
+      });
+
+      document
+        .getElementById("finalResultBtn")
+        .addEventListener("click", () => {
+          openWinnerAnnouncement();
+        });
+
+      document
+        .getElementById("backToRoundsBtn")
+        .addEventListener("click", () => {
+          if (startupRulesMode) {
+            closeStartupRulesToMenu();
+            return;
+          }
+          sendAction("show-round-menu");
+        });
+
+      document.getElementById("startRoundBtn").addEventListener("click", () => {
+        if (startupRulesMode) {
+          closeStartupRulesToMenu();
+          return;
+        }
+        sendAction("start-round");
+      });
+
+      document
+        .getElementById("startTimerBtn")
+        .addEventListener("click", () => sendAction("start-timer"));
+      document
+        .getElementById("pauseTimerBtn")
+        .addEventListener("click", () => sendAction("pause-timer"));
+      document
+        .getElementById("resetTimerBtn")
+        .addEventListener("click", () => sendAction("reset-timer"));
+      document
+        .getElementById("prevQuestionBtn")
+        .addEventListener("click", () => sendAction("prev-step"));
+      document
+        .getElementById("nextQuestionBtn")
+        .addEventListener("click", () => sendAction("next-step"));
+      document
+        .getElementById("scenarioBackBtn")
+        .addEventListener("click", () => sendAction("prev-step"));
+      document
+        .getElementById("scenarioStartBtn")
+        .addEventListener("click", () => sendAction("start-scenario"));
+      document
+        .getElementById("showFinalBtn")
+        .addEventListener("click", () => sendAction("show-final"));
+
+      document
+        .getElementById("resultBackToRoundsBtn")
+        .addEventListener("click", () => {
+          localForcedScreen = null;
+          sendAction("show-round-menu");
+        });
+
+      document
+        .getElementById("finalBackToRoundsBtn")
+        .addEventListener("click", () => {
+          localForcedScreen = null;
+          sendAction("show-round-menu");
+        });
+
+      winnerMainScreenBtn.addEventListener("click", () => {
+        localForcedScreen = null;
+        showScreen("round-menu");
+      });
+
+      // winnerNextBtn.addEventListener("click", () => {
+      //   if (winnerStage < 4) {
+      //     winnerStage += 1;
+      //     renderWinnerAnnouncement(
+      //       (latestUpdate && latestUpdate.leaderboard) || [],
+      //     );
+      //   }
+      // });
+
+      winnerNextBtn.addEventListener("click", () => {
+        if (winnerStage < 4) {
+          const nextStage = winnerStage + 1;
+
+          // play sound only for 3rd, 2nd, 1st reveal
+          if (nextStage >= 1 && nextStage <= 3) {
+            playWinnerRevealSound();
+          }
+
+          winnerStage = nextStage;
+          renderWinnerAnnouncement(
+            (latestUpdate && latestUpdate.leaderboard) || [],
+          );
+        }
+      });
+
+      document.getElementById("startBtnImg").addEventListener("click", () => {
+  document.getElementById("startOverlay").classList.add("hidden");
+  startupRulesMode = true;
+  localForcedScreen = "rules";
+  sendAction("show-startup-rules");
+});
+
+document.getElementById("startBtnFallback").addEventListener("click", () => {
+  document.getElementById("startOverlay").classList.add("hidden");
+  startupRulesMode = true;
+  localForcedScreen = "rules";
+  sendAction("show-startup-rules");
+});
+    </script>
+  </body>
+</html>

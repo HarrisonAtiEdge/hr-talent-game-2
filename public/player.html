@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Quiz Player</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+
+  <body class="player-body">
+    <div class="player-logo-wrap">
+      <img
+        src="./logo1.png"
+        alt="Logo"
+        class="player-logo"
+        onerror="this.style.display='none'; document.querySelector('.player-logo-fallback').style.display='block';"
+      />
+      <div class="player-logo-fallback">YOUR LOGO</div>
+    </div>
+
+    <div class="player-logo-wrap player-logo-right">
+      <img
+        src="./iedge.webp"
+        alt="Logo 2"
+        class="player-logo"
+        onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"
+      />
+      <div class="player-logo-fallback">YOUR LOGO</div>
+    </div>
+
+    <main class="player-shell">
+      <section class="card join-card" id="joinCard">
+        <h1>Join Team</h1>
+        <label class="field-label" for="teamSelect">Team</label>
+        <select id="teamSelect" class="input"></select>
+        <button id="joinBtn" class="primary-btn full-btn">Join</button>
+        <p class="small" id="joinInfo">Waiting for connection...</p>
+      </section>
+
+      <section class="card hidden player-card" id="playerCard">
+        <div class="player-top-row">
+          <div>
+            <div class="eyebrow">Team</div>
+            <div class="team-name" id="teamNameText">-</div>
+          </div>
+        </div>
+
+        <div class="timer-strip" id="timerStrip">
+          <span>Timer</span><strong id="playerTimer">30</strong>
+        </div>
+        <div id="screenMessage" class="screen-message">
+          Waiting for moderator...
+        </div>
+
+        <div id="rulesBlock" class="hidden rules-box player-rules-box">
+          <h2 id="playerRulesTitle">Round 1 Rules</h2>
+          <ul id="playerRulesList"></ul>
+        </div>
+
+        <div id="scenarioBlock" class="hidden scenario-box">
+          <h2 id="playerScenarioTitle">Scenario</h2>
+          <div id="playerScenarioText" class="scenario-text"></div>
+        </div>
+
+        <div id="questionBlock" class="hidden">
+          <div class="round-meta" id="roundMeta">Round 1 • Question 1</div>
+          <div class="question-card dark-orange-card">
+            <h2 id="questionText">Question will appear here</h2>
+            <div class="options-grid" id="optionsGrid"></div>
+          </div>
+          <div class="answer-status" id="answerStatus"></div>
+        </div>
+
+        <div id="top10Block" class="hidden">
+          <h2>Top 10 Teams</h2>
+          <div class="leaderboard" id="top10List"></div>
+        </div>
+
+        <div id="finalBlock" class="hidden">
+          <h2 id="finalTitle">All Teams</h2>
+          <div class="leaderboard leaderboard-all" id="finalList"></div>
+        </div>
+      </section>
+    </main>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+      const socket = io();
+
+      const joinCard = document.getElementById("joinCard");
+      const playerCard = document.getElementById("playerCard");
+      const teamSelect = document.getElementById("teamSelect");
+      const joinBtn = document.getElementById("joinBtn");
+      const joinInfo = document.getElementById("joinInfo");
+      const teamNameText = document.getElementById("teamNameText");
+      // const myScore = document.getElementById('myScore');
+      const timerStrip = document.getElementById("timerStrip");
+
+      const playerTimer = document.getElementById("playerTimer");
+      const screenMessage = document.getElementById("screenMessage");
+      const rulesBlock = document.getElementById("rulesBlock");
+      const playerRulesTitle = document.getElementById("playerRulesTitle");
+      const playerRulesList = document.getElementById("playerRulesList");
+      const scenarioBlock = document.getElementById("scenarioBlock");
+      const questionBlock = document.getElementById("questionBlock");
+      const top10Block = document.getElementById("top10Block");
+      const finalBlock = document.getElementById("finalBlock");
+      const roundMeta = document.getElementById("roundMeta");
+      const questionText = document.getElementById("questionText");
+      const optionsGrid = document.getElementById("optionsGrid");
+      const answerStatus = document.getElementById("answerStatus");
+      const top10List = document.getElementById("top10List");
+      const finalList = document.getElementById("finalList");
+      const finalTitle = document.getElementById("finalTitle");
+      const playerScenarioTitle = document.getElementById(
+        "playerScenarioTitle",
+      );
+      const playerScenarioText = document.getElementById("playerScenarioText");
+      let pendingSelectedIndex = null;
+      let pendingQuestionKey = "";
+
+      let currentTeam = localStorage.getItem("quiz_team_name") || "";
+      let localScores = JSON.parse(localStorage.getItem("quiz_scores") || "{}");
+
+      function pageWasReloaded() {
+        const navEntries = performance.getEntriesByType("navigation");
+        if (navEntries && navEntries.length > 0) {
+          return navEntries[0].type === "reload";
+        }
+        if (performance.navigation) {
+          return performance.navigation.type === 1;
+        }
+        return false;
+      }
+
+      let requireTeamChangeAfterReload = !!(currentTeam && pageWasReloaded());
+      function displayTeamName(name) {
+        return String(name || "")
+          .replace(/^Team\s+\d+\s+[—-]\s*/, "")
+          .trim();
+      }
+      function saveLocalScore(teamName, score) {
+        localScores[teamName] = score;
+        localStorage.setItem("quiz_scores", JSON.stringify(localScores));
+      }
+
+      function setTeam(teamName) {
+        currentTeam = teamName;
+        localStorage.setItem("quiz_team_name", teamName);
+        teamNameText.textContent = displayTeamName(teamName);
+        joinCard.classList.add("hidden");
+        playerCard.classList.remove("hidden");
+      }
+
+      function showJoinScreenForTeamChange() {
+        joinCard.classList.remove("hidden");
+        playerCard.classList.add("hidden");
+        teamNameText.textContent = "-";
+        joinInfo.textContent = "Please select the team you want to join.";
+      }
+
+      function renderTeamOptions(teamNames) {
+        teamSelect.innerHTML = teamNames
+          .map((name) => `<option value="${name}">${name}</option>`)
+          .join("");
+        if (currentTeam && teamNames.includes(currentTeam))
+          teamSelect.value = currentTeam;
+      }
+
+      function renderLeaderboard(container, items) {
+        container.innerHTML = items
+          .map(
+            (item) => `
+        <div class="leader-row">
+          <span class="leader-rank">#${item.rank}</span>
+       <span class="leader-name">${displayTeamName(item.name)}</span>
+          <span class="leader-score">${item.score}</span>
+        </div>
+      `,
+          )
+          .join("");
+      }
+
+   function renderRules(update) {
+  if (update.startupRules && update.startupRules.length) {
+    playerRulesTitle.textContent = "Game Rules";
+    playerRulesList.innerHTML = update.startupRules
+      .map((rule) => `<li>${rule}</li>`)
+      .join("");
+    return;
+  }
+
+  const round = update.currentRound;
+  if (!round) return;
+  playerRulesTitle.textContent = `${round.title} Rules`;
+  playerRulesList.innerHTML = (round.rules || [])
+    .map((rule) => `<li>${rule}</li>`)
+    .join("");
+}
+
+      function renderScenario(update) {
+        const scenario = update.currentRound?.scenario;
+        playerScenarioTitle.textContent = scenario?.title || "Scenario";
+        playerScenarioText.innerHTML = (scenario?.text || "").replace(
+          /\n/g,
+          "<br>",
+        );
+      }
+
+      function renderQuestion(update) {
+        const { gameState, question, myTeam } = update;
+        if (!question) return;
+
+        const questionKey = `r${gameState.roundIndex + 1}_${gameState.phase}_q${gameState.questionIndex + 1}`;
+        const myAnswer =
+          myTeam && myTeam.answers ? myTeam.answers[questionKey] : null;
+
+        if (pendingQuestionKey !== questionKey) {
+          pendingQuestionKey = questionKey;
+          pendingSelectedIndex = null;
+        }
+
+        const selectedIndex = myAnswer?.selectedIndex ?? pendingSelectedIndex;
+
+        const answerLocked =
+          selectedIndex !== null || !!myAnswer || !gameState.questionOpen;
+
+        roundMeta.textContent = `Round ${gameState.roundIndex + 1} • Question ${gameState.questionIndex + 1}`;
+        questionText.textContent = question.question;
+
+        optionsGrid.innerHTML = question.options
+          .map(
+            (label, index) => `
+        <button
+          class="option-btn ${selectedIndex === index ? "selected" : ""}"
+          data-index="${index}"
+          ${answerLocked ? "disabled" : ""}
+        >
+          ${label}
+        </button>
+      `,
+          )
+          .join("");
+
+        optionsGrid.querySelectorAll(".option-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const clickedIndex = Number(btn.dataset.index);
+
+            pendingSelectedIndex = clickedIndex;
+
+            optionsGrid.querySelectorAll(".option-btn").forEach((b, i) => {
+              b.classList.toggle("selected", i === clickedIndex);
+              b.disabled = true;
+            });
+
+            socket.emit("player:answer", { optionIndex: clickedIndex });
+          });
+        });
+
+        if (myAnswer) {
+          pendingSelectedIndex = null;
+          answerStatus.textContent = "Answer submitted.";
+        } else if (!gameState.questionOpen) {
+          answerStatus.textContent = "Waiting for moderator.";
+        } else {
+          answerStatus.textContent = "Select one option before time ends.";
+        }
+      }
+
+      function showSection(screen) {
+  rulesBlock.classList.add("hidden");
+  scenarioBlock.classList.add("hidden");
+  questionBlock.classList.add("hidden");
+  top10Block.classList.add("hidden");
+  finalBlock.classList.add("hidden");
+  timerStrip.classList.add("hidden");
+
+  if (screen === "rules") rulesBlock.classList.remove("hidden");
+  if (screen === "scenario") {
+    scenarioBlock.classList.remove("hidden");
+    timerStrip.classList.remove("hidden");
+  }
+  if (screen === "question") {
+    questionBlock.classList.remove("hidden");
+    timerStrip.classList.remove("hidden");
+  }
+}
+
+      function render(update) {
+        renderTeamOptions(update.teamNames || []);
+
+        if (requireTeamChangeAfterReload) {
+          showJoinScreenForTeamChange();
+        } else {
+          if (currentTeam && (update.teamNames || []).includes(currentTeam))
+            setTeam(currentTeam);
+          if (update.myTeam?.name) {
+            setTeam(update.myTeam.name);
+            // myScore.textContent = update.myTeam.score;
+            saveLocalScore(update.myTeam.name, update.myTeam.score);
+          }
+        }
+
+        renderRules(update);
+        renderScenario(update);
+        renderLeaderboard(top10List, (update.leaderboard || []).slice(0, 10));
+        renderLeaderboard(finalList, update.leaderboard || []);
+        finalTitle.textContent = `All Teams (${(update.leaderboard || []).length})`;
+
+        const gs = update.gameState;
+        playerTimer.textContent = gs.timer;
+        if (!requireTeamChangeAfterReload) {
+          showSection(gs.currentScreen);
+        }
+
+        if (gs.currentScreen === "round-menu") {
+          screenMessage.textContent = "Moderator is selecting the next round.";
+        } else if (gs.currentScreen === "rules") {
+          screenMessage.textContent = "Rules are on screen.";
+        } else if (gs.currentScreen === "scenario") {
+          screenMessage.textContent = "Scenario is on screen.";
+        } else if (gs.currentScreen === "question") {
+          screenMessage.textContent = gs.questionOpen
+            ? "Answer now."
+            : "Question loaded.";
+          renderQuestion(update);
+        } else if (gs.currentScreen === "result") {
+          screenMessage.textContent = "Please wait for the next question.";
+        } else if (gs.currentScreen === "final") {
+          screenMessage.textContent = "Quiz ended.";
+        }
+      }
+
+      joinBtn.addEventListener("click", () => {
+        const teamName = teamSelect.value;
+        if (!teamName) return;
+        socket.emit("player:join", { teamName });
+        joinInfo.textContent = "Joining team...";
+      });
+
+      socket.on("connect", () => {
+        joinInfo.textContent = "Connected.";
+        if (!requireTeamChangeAfterReload && currentTeam) {
+          socket.emit("player:join", { teamName: currentTeam });
+        }
+      });
+
+      socket.on("player:joined", ({ teamName, team }) => {
+        requireTeamChangeAfterReload = false;
+        setTeam(teamName);
+        // myScore.textContent = team.score;
+        saveLocalScore(teamName, team.score);
+        joinInfo.textContent = `${teamName} joined successfully.`;
+      });
+
+      socket.on("player:answer:ack", ({ score }) => {
+        // myScore.textContent = score;
+        if (currentTeam) saveLocalScore(currentTeam, score);
+      });
+
+      socket.on("game:update", render);
+
+      window.addEventListener("beforeunload", (e) => {
+        if (!currentTeam) return;
+        e.preventDefault();
+        e.returnValue = "";
+      });
+
+      if (requireTeamChangeAfterReload) {
+        showJoinScreenForTeamChange();
+      }
+    </script>
+  </body>
+</html>
